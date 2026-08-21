@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HAPPY BIRTHDAY, PLAYER - T</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container">
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Visual Overlays -->
+    <div id="vignette-overlay"></div>
+    <div id="hit-flash-overlay"></div>
+
+    <!-- UI / HUD Layer -->
+    <div id="hud">
+      <!-- Top Left: Player Status Card -->
+      <div class="hud-panel player-status">
+        <div class="player-avatar-box">
+          <div class="avatar-ring"></div>
+          <div class="avatar-icon">⚔</div>
+        </div>
+        <div class="bars-container">
+          <div class="player-name-row">
+            <span class="player-name-label">PLAYER - T</span>
+            <span id="dash-ready-text" class="dash-badge">DASH READY</span>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>♥ HP</span><span id="hp-val">100 / 100</span></div>
+            <div class="bar-track hp-track">
+              <div id="hp-bar" class="bar-fill hp-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="bar-group">
+            <div class="bar-label"><span>⚡ ENERGY</span><span id="energy-val">100 / 100</span></div>
+            <div class="bar-track energy-track">
+              <div id="energy-bar" class="bar-fill energy-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Center: Wave / Objective & Combo Banner -->
+      <div class="hud-panel center-status">
+        <div class="wave-badge">
+          <span class="wave-title">WAVE</span>
+          <span id="wave-num" class="wave-number">01</span>
+        </div>
+        <div id="wave-timer-bar-wrap">
+          <div id="wave-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="enemies-remaining">ENEMIES: <span id="enemy-count">0</span></div>
+
+        <!-- Combo Multiplier Display -->
+        <div id="combo-container" class="combo-hidden">
+          <div id="combo-rank" class="rank-d">D</div>
+          <div class="combo-info">
+            <div id="combo-title">COMBO</div>
+            <div id="combo-multiplier">x1.0</div>
+            <div class="combo-meter-track">
+              <div id="combo-meter-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Right: Score & Minimap -->
+      <div class="hud-panel top-right-status">
+        <div class="score-display">
+          <span class="score-label">SCORE</span>
+          <span id="score-val">000,000</span>
+        </div>
+        <!-- Minimap Radar -->
+        <div class="minimap-wrapper">
+          <canvas id="minimapCanvas" width="120" height="120"></canvas>
+          <div class="radar-sweep"></div>
+        </div>
+      </div>
+
+      <!-- Boss Health Bar (Hidden until boss wave) -->
+      <div id="boss-hud" class="boss-hud-hidden">
+        <div class="boss-info-row">
+          <span id="boss-name" class="boss-title">⚠️ ASTRAL SOVEREIGN</span>
+          <span id="boss-phase-badge" class="boss-phase">PHASE 1</span>
+        </div>
+        <div class="boss-bar-track">
+          <div id="boss-hp-ghost" class="boss-bar-ghost"></div>
+          <div id="boss-hp-bar" class="boss-bar-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Weapon Arsenal & Combat Status HUD -->
+      <div class="hud-panel katana-hud">
+        <!-- Weapon Arsenal Quick Selector [1 - 7] -->
+        <div class="weapon-arsenal-bar">
+          <div class="weapon-slot" data-slot="1" title="[1] Pistol"><span class="w-key">1</span><span class="w-name">PISTOL</span></div>
+          <div class="weapon-slot" data-slot="2" title="[2] Shotgun"><span class="w-key">2</span><span class="w-name">SHOTGUN</span></div>
+          <div class="weapon-slot" data-slot="3" title="[3] Rifle"><span class="w-key">3</span><span class="w-name">RIFLE</span></div>
+          <div class="weapon-slot" data-slot="4" title="[4] Minigun"><span class="w-key">4</span><span class="w-name">MINIGUN</span></div>
+          <div class="weapon-slot" data-slot="5" title="[5] Railgun"><span class="w-key">5</span><span class="w-name">RAILGUN</span></div>
+          <div class="weapon-slot" data-slot="6" title="[6] Launcher"><span class="w-key">6</span><span class="w-name">LAUNCHER</span></div>
+          <div class="weapon-slot active-weapon" data-slot="7" title="[7] Katana"><span class="w-key">7</span><span class="w-name">KATANA</span></div>
+        </div>
+
+        <div class="weapon-name-row">
+          <span id="active-weapon-title" class="katana-title">✦ CELESTIAL KATANA</span>
+          <span id="combo-step-badge" class="combo-badge">AMMO: ∞</span>
+        </div>
+        <div class="katana-attack-row">
+          <div id="katana-action-text" class="katana-action">3-HIT COMBO ACTIVE</div>
+        </div>
+        <!-- Ability Slots with Dynamic Cooldown Overlays -->
+        <div class="ability-slots">
+          <div id="ab-slot-q" class="ability-slot" title="Void Slash [Q] • 30 Energy">
+            <div class="ab-content">
+              <span class="ab-key">Q</span>
+              <span class="ab-name">VOID SLASH</span>
+            </div>
+            <div id="ab-cd-fill-q" class="ab-cd-overlay"></div>
+            <span id="ab-cd-text-q" class="ab-cd-number"></span>
+          </div>
+
+          <div id="ab-slot-e" class="ability-slot" title="Time Break [E] • 40 Energy">
+            <div class="ab-content">
+              <span class="ab-key">E</span>
+              <span class="ab-name">TIME BREAK</span>
+            </div>
+            <div id="ab-cd-fill-e" class="ab-cd-overlay"></div>
+            <span id="ab-cd-text-e" class="ab-cd-number"></span>
+          </div>
+
+          <div id="ab-slot-r" class="ability-slot" title="Phantom Step [R] • 35 Energy">
+            <div class="ab-content">
+              <span class="ab-key">R</span>
+              <span class="ab-name">PHANTOM</span>
+            </div>
+            <div id="ab-cd-fill-r" class="ab-cd-overlay"></div>
+            <span id="ab-cd-text-r" class="ab-cd-number"></span>
+          </div>
+
+          <div id="ab-slot-c" class="ability-slot" title="Aegis Shield [C] • Invulnerable Barrier">
+            <div class="ab-content">
+              <span class="ab-key">C</span>
+              <span class="ab-name">SHIELD</span>
+            </div>
+            <div id="ab-cd-fill-c" class="ab-cd-overlay"></div>
+            <span id="ab-cd-text-c" class="ab-cd-number"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Left: Active Augments -->
+      <div class="hud-panel perks-hud">
+        <div class="perks-label">AUGMENTS</div>
+        <div id="perks-list" class="perks-badges"></div>
+      </div>
+
+      <!-- Center Crosshair & Notifications -->
+      <div id="crosshair">
+        <div class="crosshair-dot"></div>
+        <div class="crosshair-ring"></div>
+      </div>
+
+      <div id="notification-banner" class="notification-hidden">
+        <div id="notification-text">WAVE 1 STARTED</div>
+      </div>
+    </div>
+
+    <!-- FIRST-TIME VISITOR: PLAYER PROFILE CREATION MODAL -->
+    <div id="profile-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card profile-card">
+        <div class="menu-tag">✦ WELCOME TO THE GAME</div>
+        <div class="main-title-name" style="font-size: 26px; margin: 8px 0 16px 0;">CREATE PROFILE</div>
+
+        <div class="profile-input-group">
+          <label for="profile-name-input" class="stat-lbl" style="font-size: 11px; margin-bottom: 8px; display: block;">PLAYER NAME</label>
+          <input type="text" id="profile-name-input" class="hb-input" value="PLAYER - T" maxlength="20" placeholder="Enter your name">
+        </div>
+
+        <button id="btn-create-profile" class="hb-btn primary-btn" style="width: 100%; margin-top: 18px;">
+          CREATE PROFILE
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN MENU MODAL (RETURNING PLAYER PROFILE) -->
+    <div id="start-modal" class="modal-overlay">
+      <div class="modal-card main-menu-card">
+        <div class="main-title-top">HAPPY BIRTHDAY,</div>
+        <div class="main-title-name">PLAYER - T</div>
+        <div class="menu-tagline">SLASH • DEFLECT • LEVEL UP</div>
+        
+        <!-- Player Profile Stats Card -->
+        <div class="profile-stats-card">
+          <div class="profile-header-row">
+            <span class="p-card-title">PLAYER PROFILE</span>
+            <span id="profile-display-name" class="p-card-name">PLAYER - T</span>
+          </div>
+          <div class="profile-stats-grid">
+            <div class="p-stat-chip">
+              <span class="p-chip-icon">★</span>
+              <div class="p-chip-body">
+                <span class="p-chip-lbl">LEVEL</span>
+                <span id="p-stat-level" class="p-chip-val">01</span>
+              </div>
+            </div>
+            <div class="p-stat-chip">
+              <span class="p-chip-icon">🌊</span>
+              <div class="p-chip-body">
+                <span class="p-chip-lbl">WAVE</span>
+                <span id="p-stat-wave" class="p-chip-val">01</span>
+              </div>
+            </div>
+            <div class="p-stat-chip">
+              <span class="p-chip-icon">🏆</span>
+              <div class="p-chip-body">
+                <span class="p-chip-lbl">BEST SCORE</span>
+                <span id="p-stat-score" class="p-chip-val">0</span>
+              </div>
+            </div>
+            <div class="p-stat-chip">
+              <span class="p-chip-icon">⚔</span>
+              <div class="p-chip-body">
+                <span class="p-chip-lbl">WEAPONS</span>
+                <span id="p-stat-weapons" class="p-chip-val">4 / 8</span>
+              </div>
+            </div>
+            <div class="p-stat-chip p-chip-span">
+              <span class="p-chip-icon">✦</span>
+              <div class="p-chip-body">
+                <span class="p-chip-lbl">ABILITIES</span>
+                <span id="p-stat-abilities" class="p-chip-val">3 / 4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-nav-list">
+          <button id="btn-continue" class="hb-btn primary-btn" disabled>
+            <span>CONTINUE</span>
+            <span id="continue-summary" class="save-summary-badge">NO SAVED PROGRESS</span>
+          </button>
+
+          <button id="btn-new-game" class="hb-btn secondary-btn">
+            <span>NEW GAME</span>
+          </button>
+          
+          <button id="btn-how-to-play" class="hb-btn ghost-btn">
+            <span>HOW TO PLAY</span>
+          </button>
+
+          <button id="btn-creator" class="hb-btn ghost-btn">
+            <span>CREATOR</span>
+          </button>
+
+          <button id="btn-settings" class="hb-btn ghost-btn">
+            <span>SETTINGS</span>
+          </button>
+        </div>
+
+        <div class="menu-footer-dedication">
+          CELEBRATING PLAYER - T • LEVEL UP & TRIUMPH!
+        </div>
+      </div>
+    </div>
+
+    <!-- NEW GAME CONFIRMATION MODAL -->
+    <div id="newgame-confirm-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card confirm-box">
+        <div class="modal-icon-badge">↻</div>
+        <div class="main-title-name" style="font-size: 22px; margin-bottom: 6px;">START NEW GAME?</div>
+        <div class="gameover-sub" style="margin-bottom: 20px;">Your existing save data will be replaced.</div>
+
+        <div style="display: flex; gap: 12px; width: 100%;">
+          <button id="btn-confirm-newgame-cancel" class="hb-btn ghost-btn" style="flex: 1;">CANCEL</button>
+          <button id="btn-confirm-newgame-start" class="hb-btn primary-btn" style="flex: 1;">START NEW GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTRO VIDEO OVERLAY (assets/intro/manga_intro.mp4) -->
+    <div id="manga-intro-overlay" class="modal-overlay modal-hidden" style="background: #000;">
+      <div class="intro-video-container">
+        <video id="intro-video-player" src="assets/intro/manga_intro.mp4" playsinline preload="auto"></video>
+        
+        <button id="btn-skip-intro" class="hb-btn ghost-btn intro-skip-btn">
+          SKIP [ESC] ➔
+        </button>
+
+        <!-- Fallback message if assets/intro/manga_intro.mp4 is pending -->
+        <div id="intro-fallback-notice" class="modal-card intro-fallback-box modal-hidden">
+          <div class="modal-icon-badge">✦</div>
+          <div class="main-title-name" style="font-size: 20px; margin-bottom: 6px;">MANGA INTRO SLOT</div>
+          <div class="gameover-sub" style="margin-bottom: 18px;">assets/intro/manga_intro.mp4</div>
+          <button id="btn-proceed-intro" class="hb-btn primary-btn">PROCEED TO GAME [ESC]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STORY TUTORIAL IN-GAME DIALOGUE & DIRECTIVE OVERLAY -->
+    <div id="story-dialogue-overlay" class="story-dialogue-hidden">
+      <div class="story-dialogue-card">
+        <div class="story-speaker-box">
+          <span class="story-speaker-icon">⚔</span>
+          <span class="story-speaker">PLAYER - T</span>
+        </div>
+        <div id="story-dialogue-text" class="story-text">"...Where am I?"</div>
+        <div id="story-prompt-tip" class="story-tip">PRESS [SPACE] OR CLICK TO ADVANCE</div>
+      </div>
+    </div>
+
+    <!-- AWAKENING SEQUENCE OVERLAY -->
+    <div id="awakening-overlay" class="modal-overlay modal-hidden">
+      <div class="awakening-content">
+        <div class="awakening-symbol">✦</div>
+        <div id="awakening-title" class="awakening-title">AWAKENED</div>
+        <div id="awakening-sub" class="awakening-sub">WELCOME TO THE ARENA, PLAYER - T</div>
+      </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div id="howtoplay-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card guide-box">
+        <div class="modal-header-row">
+          <div class="modal-badge-tag">QUICK START GUIDE</div>
+          <div class="main-title-name" style="font-size: 24px; margin-bottom: 14px;">HOW TO PLAY</div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">W</span><span class="key-badge">A</span><span class="key-badge">S</span><span class="key-badge">D</span></div>
+            <div class="ctrl-desc"><strong>Move Player</strong><span>Move in any direction</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">MOUSE</span></div>
+            <div class="ctrl-desc"><strong>Aim Weapon</strong><span>Aim direction</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">LEFT CLICK</span></div>
+            <div class="ctrl-desc"><strong>Attack / Fire</strong><span>3-Hit Katana Combo or Fire Guns</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">RIGHT CLICK / F</span></div>
+            <div class="ctrl-desc"><strong>Deflect & Whirl</strong><span>360° Heavy Spin & Deflect</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">SPACE</span></div>
+            <div class="ctrl-desc"><strong>Dash</strong><span>Invulnerability dodge</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">1 - 7 / SCROLL</span></div>
+            <div class="ctrl-desc"><strong>Switch Weapon</strong><span>Change between 7 weapons</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">Q</span></div>
+            <div class="ctrl-desc"><strong>Void Slash</strong><span>Piercing blade wave</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">E</span></div>
+            <div class="ctrl-desc"><strong>Time Break</strong><span>Slow down enemies</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">R</span></div>
+            <div class="ctrl-desc"><strong>Phantom Step</strong><span>Teleport strike & Reload</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">C</span></div>
+            <div class="ctrl-desc"><strong>Aegis Shield</strong><span>Invulnerable barrier & auto-triggers when surrounded</span></div>
+          </div>
+          <div class="control-card">
+            <div class="ctrl-keys"><span class="key-badge">ESC / P</span></div>
+            <div class="ctrl-desc"><strong>Pause</strong><span>Open pause menu</span></div>
+          </div>
+        </div>
+
+        <button id="btn-close-howtoplay" class="hb-btn primary-btn" style="margin-top: 18px; width: 100%;">BACK</button>
+      </div>
+    </div>
+
+    <!-- CREATOR PROFILE & ABOUT THE GAME MODAL -->
+    <div id="creator-modal" class="modal-overlay modal-hidden">
+      <!-- Dedicated In-DOM Creator Meme Audio Element -->
+      <audio id="creator-meme-audio" src="assets/audio/creator/creator_meme.mp3" preload="auto"></audio>
+
+      <div class="modal-card creator-box">
+        <!-- Phone Notch / Dynamic Island Style Music Playing Indicator -->
+        <div id="creator-music-notch" class="creator-notch-pill notch-hidden">
+          <div class="notch-equalizer">
+            <span class="eq-bar eq-bar-1"></span>
+            <span class="eq-bar eq-bar-2"></span>
+            <span class="eq-bar eq-bar-3"></span>
+            <span class="eq-bar eq-bar-4"></span>
+          </div>
+          <div class="notch-text">PEAK MOTIVATION 😭</div>
+        </div>
+
+        <!-- Complete Cute Liquid Glass Sunflower Icon with Stem & Leaves -->
+        <div class="creator-sunflower-wrap">
+          <svg class="liquid-sunflower-svg" viewBox="0 0 64 64" width="52" height="52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Liquid Glass Petals Gradient (Warm Soft Golden Amber) -->
+              <linearGradient id="cutePetalGrad1" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fff8db" stop-opacity="0.95"/>
+                <stop offset="35%" stop-color="#ffcf4b" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#f49d28" stop-opacity="0.85"/>
+              </linearGradient>
+
+              <!-- Liquid Glass Center Core (Frosted Honey Plum) -->
+              <radialGradient id="cuteCenterCore" cx="36%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#84285c"/>
+                <stop offset="55%" stop-color="#46083c"/>
+                <stop offset="90%" stop-color="#22011e"/>
+                <stop offset="100%" stop-color="#11000f"/>
+              </radialGradient>
+
+              <!-- Liquid Glass Stem & Leaves Gradient (Glowing Emerald Sage) -->
+              <linearGradient id="cuteStemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#bbf7d0" stop-opacity="0.95"/>
+                <stop offset="45%" stop-color="#4ade80" stop-opacity="0.9"/>
+                <stop offset="100%" stop-color="#15803d" stop-opacity="0.85"/>
+              </linearGradient>
+
+              <filter id="cuteSunflowerGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="0.8" result="blur"/>
+                <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+              </filter>
+            </defs>
+
+            <g filter="url(#cuteSunflowerGlow)">
+              <!-- 1. CUTE GREEN STEM (STICK) -->
+              <path d="M32 35 Q32 48 33 58" stroke="url(#cuteStemGrad)" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+              <path d="M31 37 Q31 48 32 57" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+
+              <!-- 2. CUTE ROUNDED GLASS LEAVES (LEFT & RIGHT) -->
+              <!-- Left Leaf -->
+              <path d="M31 46 C22 45 16 50 18 55 C24 56 30 51 31 49 Z" fill="url(#cuteStemGrad)" stroke="rgba(255,255,255,0.5)" stroke-width="0.8"/>
+              <ellipse cx="23" cy="50" rx="3.5" ry="1.6" transform="rotate(-15 23 50)" fill="rgba(255,255,255,0.45)"/>
+
+              <!-- Right Leaf -->
+              <path d="M33 42 C42 41 48 46 46 51 C40 52 34 47 33 45 Z" fill="url(#cuteStemGrad)" stroke="rgba(255,255,255,0.5)" stroke-width="0.8"/>
+              <ellipse cx="41" cy="46" rx="3.5" ry="1.6" transform="rotate(15 41 46)" fill="rgba(255,255,255,0.45)"/>
+
+              <!-- 3. CUTE CHUBBY ROUNDED SUNFLOWER FLOWER -->
+              <g transform="translate(32, 24)">
+                <!-- Cardinal Petals (Soft Rounded Chubby Ellipses) -->
+                <ellipse cx="0" cy="-13" rx="4.6" ry="7.2" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+                <ellipse cx="0" cy="13" rx="4.6" ry="7.2" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+                <ellipse cx="13" cy="0" rx="7.2" ry="4.6" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+                <ellipse cx="-13" cy="0" rx="7.2" ry="4.6" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+
+                <!-- Diagonal Petals (45 deg rotated) -->
+                <g transform="rotate(45)">
+                  <ellipse cx="0" cy="-13" rx="4.6" ry="7.2" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+                  <ellipse cx="0" cy="13" rx="4.6" ry="7.2" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+                  <ellipse cx="13" cy="0" rx="7.2" ry="4.6" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+                  <ellipse cx="-13" cy="0" rx="7.2" ry="4.6" fill="url(#cutePetalGrad1)" stroke="rgba(255,255,255,0.6)" stroke-width="0.75"/>
+                </g>
+
+                <!-- 4. CUTE FROSTED GLASS CENTER CORE -->
+                <circle cx="0" cy="0" r="10.2" fill="url(#cuteCenterCore)" stroke="rgba(255, 235, 175, 0.65)" stroke-width="1.2"/>
+
+                <!-- 5. SPECULAR LIQUID GLASS SHINE & CUTE SPARKLES -->
+                <ellipse cx="-3.2" cy="-3.5" rx="4.2" ry="2.4" transform="rotate(-30 -3.2 -3.5)" fill="rgba(255, 255, 255, 0.72)"/>
+                <circle cx="3.8" cy="3.8" r="1.2" fill="rgba(255, 235, 175, 0.85)"/>
+                <circle cx="-2.2" cy="4.0" r="0.9" fill="rgba(255, 235, 175, 0.65)"/>
+                <circle cx="4.0" cy="-2.2" r="0.9" fill="rgba(255, 235, 175, 0.65)"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="modal-badge-tag" style="margin-top: 4px;">CREATOR & DEVELOPER</div>
+        <div class="main-title-name" style="font-size: 26px; margin: 4px 0 2px 0;">JAYESH KISHOR WAGH</div>
+        <div class="creator-role-tag">Student • Developer • AI & Technology Enthusiast</div>
+
+        <a href="https://www.linkedin.com/in/jayesh-wagh1910" target="_blank" rel="noopener noreferrer" class="hb-btn primary-btn creator-linkedin-btn" style="text-decoration: none; margin: 14px 0 16px 0; width: 100%;">
+          <span>🔗 VIEW LINKEDIN</span>
+        </a>
+
+        <div class="creator-about-card">
+          <div class="creator-about-title">ABOUT THE GAME</div>
+          <p class="creator-about-text">
+            "This game was developed as a personal TP project and hobby. The name is completely illogical — it was just a random line I said to my best friend, and somehow it turned into an idea for this game.
+            <br><br>
+            Nothing in this game has to make sense. This world and your life itself are both illogical, so why not just enjoy the game?
+            <br><br>
+            If you find a bug, don't ignore it. Snitch on it. 💀 Tell me what broke, what feels weird, or what needs an upgrade.
+            <br><br>
+            <span style="color: var(--color-soft-gold); font-weight: 700;">— Jayesh</span>
+            <br><br>
+            And one more important thing:<br>
+            <span style="color: var(--color-soft-gold); font-weight: 800; letter-spacing: 1px;">JAY AURAT 🗿</span>"
+          </p>
+        </div>
+
+        <button id="btn-close-creator" class="hb-btn secondary-btn" style="margin-top: 16px; width: 100%;">BACK</button>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card settings-box">
+        <div class="modal-header-row">
+          <div class="modal-badge-tag">GAME PREFERENCES</div>
+          <div class="main-title-name" style="font-size: 24px; margin-bottom: 14px;">SETTINGS</div>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-group-title">🔊 AUDIO</div>
+          <div class="setting-row">
+            <span class="setting-label">Master Audio</span>
+            <button id="setting-audio-toggle" class="toggle-switch">ON</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Volume</span>
+            <input type="range" id="setting-vol-slider" min="0" max="100" value="80" class="custom-slider">
+          </div>
+
+          <div class="setting-group-title" style="margin-top: 12px;">🎮 GAMEPLAY</div>
+          <div class="setting-row">
+            <span class="setting-label">Screen Shake</span>
+            <button id="setting-shake-toggle" class="toggle-switch">ON</button>
+          </div>
+
+          <div class="setting-group-title" style="margin-top: 12px;">💾 SAVE DATA</div>
+          <div class="setting-row">
+            <span class="setting-label">Reset Run</span>
+            <button id="setting-reset-save" class="toggle-switch danger-toggle">CLEAR SAVE DATA</button>
+          </div>
+        </div>
+
+        <button id="btn-close-settings" class="hb-btn primary-btn" style="margin-top: 20px; width: 100%;">DONE</button>
+      </div>
+    </div>
+
+    <!-- UPGRADE / AUGMENT SHOP MODAL (Between waves) -->
+    <div id="upgrade-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card upgrade-box">
+        <div class="upgrade-header">
+          <div class="modal-badge-tag">✦ LEVEL UP! ✦</div>
+          <div class="upgrade-main-title">CHOOSE AN AUGMENT</div>
+        </div>
+        <div id="upgrade-cards" class="upgrade-grid">
+          <!-- Dynamically populated 3 augment cards -->
+        </div>
+        <div class="upgrade-footer">
+          <button id="btn-skip-upgrade" class="hb-btn ghost-btn">SKIP AUGMENT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="pause-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card pause-box">
+        <div class="modal-badge-tag">GAME PAUSED</div>
+        <div class="main-title-name" style="font-size: 26px; margin: 6px 0 18px 0;">PAUSED</div>
+        <div class="pause-menu-list">
+          <button id="btn-resume" class="hb-btn primary-btn">RESUME</button>
+          <button id="btn-restart-pause" class="hb-btn secondary-btn">RESTART</button>
+          <button id="btn-settings-pause" class="hb-btn ghost-btn">SETTINGS</button>
+          <button id="btn-quit-main-menu" class="hb-btn ghost-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="gameover-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card gameover-box">
+        <div class="modal-icon-badge" style="background: rgba(184, 74, 90, 0.2); color: var(--color-muted-red);">💀</div>
+        <div id="gameover-title" class="gameover-title">GAME OVER</div>
+        <div id="gameover-subtitle" class="gameover-sub">Don't give up — Try again and level up!</div>
+        
+        <div class="endgame-stats">
+          <div class="stat-col"><span class="stat-lbl">WAVE REACHED</span><span id="end-wave" class="stat-val">04</span></div>
+          <div class="stat-col"><span class="stat-lbl">ENEMIES DEFEATED</span><span id="end-kills" class="stat-val">87</span></div>
+          <div class="stat-col"><span class="stat-lbl">MAX COMBO</span><span id="end-combo" class="stat-val">x4.5</span></div>
+          <div class="stat-col"><span class="stat-lbl">FINAL SCORE</span><span id="end-score" class="stat-val">124,500</span></div>
+        </div>
+
+        <div style="display: flex; gap: 12px; width: 100%; margin-top: 10px;">
+          <button id="btn-restart" class="hb-btn primary-btn" style="flex: 1;">TRY AGAIN</button>
+          <button id="btn-gameover-menu" class="hb-btn ghost-btn" style="flex: 1;">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BIRTHDAY VICTORY CEREMONY MODAL -->
+    <div id="victory-modal" class="modal-overlay modal-hidden">
+      <div class="modal-card victory-box">
+        <div class="modal-icon-badge" style="font-size: 30px; background: rgba(229, 201, 123, 0.2); color: var(--color-soft-gold);">🎂</div>
+        <div class="victory-title">VICTORY!</div>
+        <div class="main-title-name" style="font-size: 28px; margin-bottom: 6px;">HAPPY BIRTHDAY, PLAYER - T!</div>
+        <div class="gameover-sub" style="margin-bottom: 16px;">You conquered all waves! Level up in life & glory!</div>
+
+        <div class="victory-rank-badge">✦ RANK S+ • ARENA MASTER ✦</div>
+
+        <div class="endgame-stats">
+          <div class="stat-col"><span class="stat-lbl">WAVES CLEARED</span><span id="vic-wave" class="stat-val">10</span></div>
+          <div class="stat-col"><span class="stat-lbl">ENEMIES DEFEATED</span><span id="vic-kills" class="stat-val">150</span></div>
+          <div class="stat-col"><span class="stat-lbl">MAX COMBO</span><span id="vic-combo" class="stat-val">x5.0</span></div>
+          <div class="stat-col"><span class="stat-lbl">FINAL SCORE</span><span id="vic-score" class="stat-val">500,000</span></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 10px;">
+          <button id="btn-victory-continue" class="hb-btn primary-btn" style="width: 100%;">CONTINUE ENDLESS MODE</button>
+          <button id="btn-victory-menu" class="hb-btn ghost-btn" style="width: 100%;">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE / TOUCH CONTROLS OVERLAY -->
+    <div id="mobile-touch-controls" class="mobile-controls-wrap mobile-hidden">
+      <!-- Top Mobile Navigation Row -->
+      <div class="mobile-top-bar">
+        <button id="btn-touch-pause" class="mobile-hud-btn" type="button" aria-label="Pause Game">
+          <span>⏸ PAUSE</span>
+        </button>
+        <button id="btn-touch-weapon" class="mobile-hud-btn" type="button" aria-label="Cycle Weapon">
+          <span>⚔ SWITCH</span>
+        </button>
+      </div>
+
+      <!-- Left Side: Analog Virtual Joystick Zone -->
+      <div id="mobile-joystick-zone" class="joystick-zone">
+        <div id="mobile-joystick-base" class="joystick-base">
+          <div id="mobile-joystick-thumb" class="joystick-thumb"></div>
+        </div>
+      </div>
+
+      <!-- Right Side: Tactical Action & Ability Pad -->
+      <div id="mobile-action-pad" class="mobile-action-pad">
+        <!-- Ability Arc Buttons -->
+        <div class="mobile-skills-row">
+          <button id="btn-touch-q" class="mobile-skill-btn skill-q" type="button" data-key="KeyQ">
+            <span class="skill-name">VOID</span>
+            <span class="skill-key">Q</span>
+          </button>
+          <button id="btn-touch-e" class="mobile-skill-btn skill-e" type="button" data-key="KeyE">
+            <span class="skill-name">TIME</span>
+            <span class="skill-key">E</span>
+          </button>
+          <button id="btn-touch-r" class="mobile-skill-btn skill-r" type="button" data-key="KeyR">
+            <span class="skill-name">STEP</span>
+            <span class="skill-key">R</span>
+          </button>
+          <button id="btn-touch-c" class="mobile-skill-btn skill-c" type="button" data-key="KeyC">
+            <span class="skill-name">AEGIS</span>
+            <span class="skill-key">C</span>
+          </button>
+        </div>
+
+        <!-- Combat Action Row -->
+        <div class="mobile-combat-row">
+          <button id="btn-touch-deflect" class="mobile-sub-btn sub-deflect" type="button">
+            <span class="sub-icon">🛡️</span>
+            <span class="sub-label">DEFLECT</span>
+          </button>
+          <button id="btn-touch-dash" class="mobile-sub-btn sub-dash" type="button" data-key="Space">
+            <span class="sub-icon">⚡</span>
+            <span class="sub-label">DASH</span>
+          </button>
+          <button id="btn-touch-attack" class="mobile-main-attack-btn" type="button">
+            <span class="attack-icon">⚔</span>
+            <span class="attack-label">ATTACK</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts in dependency order -->
+  <script src="js/engine/theme.js"></script>
+  <script src="js/engine/saveManager.js"></script>
+  <script src="js/engine/audio.js"></script>
+  <script src="js/engine/input.js"></script>
+  <script src="js/engine/renderer.js"></script>
+  <script src="js/combat/particles.js"></script>
+  <script src="js/combat/arena.js"></script>
+  <script src="js/entities/weapons.js"></script>
+  <script src="js/entities/player.js"></script>
+  <script src="js/entities/enemy.js"></script>
+  <script src="js/entities/enemyTypes.js"></script>
+  <script src="js/entities/boss.js"></script>
+  <script src="js/progression/upgrades.js"></script>
+  <script src="js/combat/combatEngine.js"></script>
+  <script src="js/progression/waves.js"></script>
+  <script src="js/scenes/introScene.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

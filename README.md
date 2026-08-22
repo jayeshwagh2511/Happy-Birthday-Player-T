@@ -8,7 +8,8 @@ custom UI.
 
 ## Play the Game
 
-Live Demo: Coming soon
+Live Demo:
+https://happy-birthday-player-t.vercel.app/
 
 Source Code:
 https://github.com/jayeshwagh2511/Happy-Birthday-Player-T

@@ -41,6 +41,7 @@ class Game {
     this.mangaIntro = new MangaIntroScene(() => this.onMangaIntroComplete());
     this.awakening = new AwakeningSequence(() => this.onAwakeningComplete());
 
+    this.mobilePromptDismissed = false;
     this.initUI();
     this.checkProfile();
   }
@@ -58,6 +59,17 @@ class Game {
   }
 
   checkProfile() {
+    const isTouch = (this.input && this.input.isTouchDevice) || 
+                    (document.body && document.body.classList.contains('has-touch')) ||
+                    ('ontouchstart' in window) || 
+                    (navigator && navigator.maxTouchPoints > 0);
+
+    const mobilePromptModal = document.getElementById('mobile-fullscreen-prompt-modal');
+    if (isTouch && !this.mobilePromptDismissed && mobilePromptModal) {
+      mobilePromptModal.classList.remove('modal-hidden');
+      return;
+    }
+
     const profileModal = document.getElementById('profile-modal');
     const startModal = document.getElementById('start-modal');
 
@@ -262,6 +274,11 @@ class Game {
       });
     }
 
+    const btnFsSettings = document.getElementById('btn-fullscreen-settings');
+    if (btnFsSettings) {
+      btnFsSettings.addEventListener('click', () => this.toggleFullscreen());
+    }
+
     if (resetSaveBtn) {
       resetSaveBtn.addEventListener('click', () => {
         if (confirm('Are you sure you want to clear saved progression?')) {
@@ -327,6 +344,11 @@ class Game {
       }
     });
 
+    const btnFsPause = document.getElementById('btn-fullscreen-pause');
+    if (btnFsPause) {
+      btnFsPause.addEventListener('click', () => this.toggleFullscreen());
+    }
+
     const btnRestartPause = document.getElementById('btn-restart-pause');
     if (btnRestartPause) {
       btnRestartPause.addEventListener('click', () => {
@@ -390,6 +412,73 @@ class Game {
         this.player.selectWeapon(idx);
       });
     });
+
+    // 7. MOBILE FULLSCREEN ENTRY BUTTON
+    const btnMobileEnterFs = document.getElementById('btn-mobile-enter-fullscreen');
+    const mobileFsModal = document.getElementById('mobile-fullscreen-prompt-modal');
+    if (btnMobileEnterFs) {
+      btnMobileEnterFs.addEventListener('click', () => {
+        this.enterFullscreen();
+        this.mobilePromptDismissed = true;
+        if (mobileFsModal) mobileFsModal.classList.add('modal-hidden');
+        if (window.soundEngine) {
+          window.soundEngine.init();
+          window.soundEngine.resume();
+        }
+        this.checkProfile();
+      });
+    }
+  }
+
+  // --- FULLSCREEN CONTROLLER ---
+  enterFullscreen() {
+    const docEl = document.documentElement;
+    try {
+      if (docEl.requestFullscreen) {
+        docEl.requestFullscreen().catch(() => {});
+      } else if (docEl.webkitRequestFullscreen) {
+        docEl.webkitRequestFullscreen();
+      } else if (docEl.mozRequestFullScreen) {
+        docEl.mozRequestFullScreen();
+      } else if (docEl.msRequestFullscreen) {
+        docEl.msRequestFullscreen();
+      }
+    } catch (e) {
+      // Graceful fallback
+    }
+  }
+
+  exitFullscreen() {
+    try {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.mozCancelFullScreen) {
+        document.mozCancelFullScreen();
+      } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
+      }
+    } catch (e) {
+      // Graceful fallback
+    }
+  }
+
+  isFullscreen() {
+    return !!(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement
+    );
+  }
+
+  toggleFullscreen() {
+    if (this.isFullscreen()) {
+      this.exitFullscreen();
+    } else {
+      this.enterFullscreen();
+    }
   }
 
   // --- STATE SWITCHER ---

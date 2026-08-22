@@ -39,7 +39,20 @@ class Renderer {
     // Lighting emitters queue
     this.lights = [];
 
-    window.addEventListener('resize', () => this.resizeCanvas());
+    const onViewportChange = () => {
+      this.resizeCanvas();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => this.resizeCanvas());
+      }
+      setTimeout(() => this.resizeCanvas(), 100);
+    };
+
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('fullscreenchange', onViewportChange);
+    window.addEventListener('webkitfullscreenchange', onViewportChange);
+    window.addEventListener('mozfullscreenchange', onViewportChange);
+    window.addEventListener('MSFullscreenChange', onViewportChange);
+    window.addEventListener('orientationchange', onViewportChange);
   }
 
   resizeCanvas() {

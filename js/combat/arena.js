@@ -1,5 +1,5 @@
 /**
- * ASTRAL SANCTUARY & CELESTIAL ARENA (PHASE 5)
+ * ASTRAL SANCTUARY & CELESTIAL ARENA
  * Generates the sacred celestial battleground, Ancient Astral Monoliths,
  * Runic Spires, Ethereal Shrines, and Starlight Relic pickups.
  */

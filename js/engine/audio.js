@@ -510,7 +510,7 @@ class SoundEngine {
     osc.stop(t + 0.25);
   }
 
-  // --- PHASE 3 ABILITY AUDIO SYNTHESIZERS ---
+  // --- SPECIAL ABILITY AUDIO SYNTHESIZERS ---
   playVoidSlash() {
     if (!this.ctx || !this.enabled) return;
     const t = this.ctx.currentTime;

@@ -133,7 +133,7 @@ class Game {
     }
 
     // Confirmation Modal
-    const btnCancelNewGame = document.getElementById('btn-cancel-newgame');
+    const btnCancelNewGame = document.getElementById('btn-confirm-newgame-cancel') || document.getElementById('btn-cancel-newgame');
     const btnConfirmStart = document.getElementById('btn-confirm-newgame-start');
     const confirmModal = document.getElementById('newgame-confirm-modal');
 
@@ -445,7 +445,8 @@ class Game {
 
     const mobileControls = document.getElementById('mobile-touch-controls');
     if (mobileControls) {
-      if (newState === 'GAMEPLAY') {
+      const isTouch = (this.input && this.input.isTouchDevice) || (document.body && document.body.classList.contains('has-touch'));
+      if (newState === 'GAMEPLAY' && isTouch) {
         mobileControls.classList.remove('mobile-hidden');
       } else {
         mobileControls.classList.add('mobile-hidden');

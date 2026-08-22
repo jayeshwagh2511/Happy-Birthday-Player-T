@@ -1,5 +1,5 @@
 /**
- * BOSS ENCOUNTERS & TITAN DUELS (PHASE 4: MULTI-BOSS ROSTER)
+ * BOSS ENCOUNTERS & TITAN DUELS
  * 1. Wave 3 Boss: Crimson Ronin (Dual-blade anime samurai with crimson crescent waves & dash cleaves)
  * 2. Wave 6 Boss: Chronos Arbiter (Time-bending juggernaut with gravity wells & temporal laser pillars)
  * 3. Wave 9/10 Boss: Astral Sovereign Titan (Awakened celestial entity with constellation meteor storms & twin celestial greatswords)

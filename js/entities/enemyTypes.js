@@ -1,5 +1,5 @@
 /**
- * CELESTIAL & SHADOW ADVERSARIES (PHASE 4: ENEMY SKILLS & SKINS)
+ * CELESTIAL & SHADOW ADVERSARIES
  * 1. Shadow Void Hound (Larger agile predator with Berserk Frenzy)
  * 2. Astral Marksman (Armored cyber-archer with Tri-Laser Sniping)
  * 3. Runic Templar (Heavy armored warden with Aegis Shockwave Slam)

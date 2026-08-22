@@ -94,6 +94,10 @@ class InputManager {
     const checkTouch = () => {
       this.isTouchDevice = true;
       if (document.body) document.body.classList.add('has-touch');
+      const mobileControls = document.getElementById('mobile-touch-controls');
+      if (mobileControls && window.game && window.game.state === 'GAMEPLAY') {
+        mobileControls.classList.remove('mobile-hidden');
+      }
     };
 
     window.addEventListener('touchstart', checkTouch, { passive: true, once: true });
@@ -355,4 +359,5 @@ class InputManager {
   }
 }
 
+window.InputManager = InputManager;
 window.inputManager = new InputManager();

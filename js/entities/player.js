@@ -1,7 +1,7 @@
 /**
- * PLAYER-T ENTITY & KATANA COMBAT SYSTEM (PHASE 3: PLAYER ABILITIES)
- * Anime/manga protagonist with 3-hit combo, heavy whirl, dash,
- * and 3 Special Abilities: [Q] Void Slash, [E] Time Break, [R] Phantom Step.
+ * PLAYER-T ENTITY & COMBAT ARSENAL
+ * Anime/manga protagonist with 3-hit katana combo, heavy whirl, dash,
+ * and 4 Special Abilities: [Q] Void Slash, [E] Time Break, [R] Phantom Step, [C] Aegis Shield.
  */
 class Player {
   constructor(x = 0, y = 0) {
@@ -60,7 +60,7 @@ class Player {
     this.deflectCharges = 3;
     this.deflectRechargeTimer = 4.0; // 4s per charge
 
-    // --- PHASE 3 ABILITY ARSENAL ---
+    // --- SPECIAL ABILITIES ARSENAL ---
     // [Q] Void Slash
     this.voidSlashCooldown = 3.5;
     this.voidSlashTimer = 0;

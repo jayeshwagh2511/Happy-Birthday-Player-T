@@ -99,7 +99,7 @@ class UpgradeSystem {
           player.shieldRegenRate *= 2.0;
         }
       },
-      // --- PHASE 3 ABILITY AUGMENTS ---
+      // Ability Augments & Synergies
       {
         id: 'void_convergence',
         name: 'VOID CONVERGENCE',

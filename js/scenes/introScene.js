@@ -149,14 +149,12 @@ class AwakeningSequence {
     }
 
     this.overlay.classList.remove('modal-hidden');
-    this.overlay.classList.add('awakening-active');
 
     if (window.soundEngine) {
       window.soundEngine.playLevelUp();
     }
 
     setTimeout(() => {
-      this.overlay.classList.remove('awakening-active');
       this.overlay.classList.add('modal-hidden');
       if (this.onReady) {
         this.onReady();
